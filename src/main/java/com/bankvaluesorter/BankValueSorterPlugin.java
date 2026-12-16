@@ -275,8 +275,10 @@ public class BankValueSorterPlugin extends Plugin
         {
             Widget bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
             Widget titleWidget = client.getWidget(InterfaceID.Bankmain.TITLE);
+            Widget helpWidget = client.getWidget(InterfaceID.Bankmain.BANK_TUT);
             if (!bankOpen || bankWidget == null || bankWidget.isHidden()
-                || titleWidget == null || titleWidget.isHidden())
+                || titleWidget == null || titleWidget.isHidden()
+                || helpWidget == null || helpWidget.isHidden())
             {
                 toggleButton = new Rectangle();
                 panelBounds = new Rectangle();
@@ -292,8 +294,30 @@ public class BankValueSorterPlugin extends Plugin
                 return null;
             }
 
-            toggleButton = new Rectangle(bounds.x + 4, titleBounds.y, 76, 20);
-            drawButton(graphics, toggleButton, viewActive ? "Close value" : "Value tab");
+            Rectangle helpBounds = helpWidget.getBounds();
+            String toggleLabel = viewActive ? "Close" : "Value";
+            int buttonWidth = graphics.getFontMetrics().stringWidth(toggleLabel) + 12;
+            int buttonHeight = Math.min(20, helpBounds.height);
+            int buttonY = helpBounds.y + (helpBounds.height - buttonHeight) / 2;
+
+            // Anchor beside the native help button, leaving its hitbox clear.
+            int buttonX = helpBounds.x + helpBounds.width + 4;
+            Rectangle candidate = new Rectangle(buttonX, buttonY, buttonWidth, buttonHeight);
+            if (candidate.intersects(titleBounds) || candidate.x + candidate.width > bounds.x + bounds.width)
+            {
+                candidate.x = helpBounds.x - buttonWidth - 4;
+            }
+
+            if (buttonHeight <= 0 || candidate.x < bounds.x
+                || candidate.intersects(helpBounds) || candidate.intersects(titleBounds))
+            {
+                toggleButton = new Rectangle();
+                panelBounds = new Rectangle();
+                return null;
+            }
+
+            toggleButton = candidate;
+            drawButton(graphics, toggleButton, toggleLabel);
             if (!viewActive)
             {
                 panelBounds = new Rectangle();
