@@ -18,6 +18,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -58,6 +59,14 @@ public class BankValueSorterPlugin extends Plugin
     private volatile boolean sortByUnitPrice;
     private volatile boolean bankOpen;
     private volatile int page;
+    private int selectedTab = -1;
+
+    private static final int[] BANK_TAB_COUNTS =
+    {
+        VarbitID.BANK_TAB_1, VarbitID.BANK_TAB_2, VarbitID.BANK_TAB_3,
+        VarbitID.BANK_TAB_4, VarbitID.BANK_TAB_5, VarbitID.BANK_TAB_6,
+        VarbitID.BANK_TAB_7, VarbitID.BANK_TAB_8, VarbitID.BANK_TAB_9
+    };
     private final BankValueOverlay overlay = new BankValueOverlay();
 
     private final MouseAdapter mouseListener = new MouseAdapter()
@@ -161,6 +170,7 @@ public class BankValueSorterPlugin extends Plugin
         if (!bankOpen)
         {
             viewActive = false;
+            selectedTab = -1;
             page = 0;
             entries = Collections.emptyList();
             return;
@@ -173,9 +183,40 @@ public class BankValueSorterPlugin extends Plugin
             return;
         }
 
-        List<BankEntry> updatedEntries = new ArrayList<>();
-        for (Item item : bank.getItems())
+        int currentTab = client.getVarbitValue(VarbitID.BANK_CURRENTTAB);
+        if (currentTab != selectedTab)
         {
+            selectedTab = currentTab;
+            page = 0;
+        }
+
+        Item[] bankItems = bank.getItems();
+        int startIndex = 0;
+        int endIndex = bankItems.length;
+
+        // Tab zero is the full bank. Native numbered tabs occupy consecutive
+        // ranges in the bank container, including zero-quantity placeholders.
+        if (currentTab > 0 && currentTab <= BANK_TAB_COUNTS.length)
+        {
+            for (int tabIndex = 0; tabIndex < currentTab - 1; tabIndex++)
+            {
+                startIndex += client.getVarbitValue(BANK_TAB_COUNTS[tabIndex]);
+            }
+            endIndex = startIndex + client.getVarbitValue(BANK_TAB_COUNTS[currentTab - 1]);
+            startIndex = Math.min(startIndex, bankItems.length);
+            endIndex = Math.min(endIndex, bankItems.length);
+        }
+        else if (currentTab != 0)
+        {
+            // Special storage interfaces are not ordinary bank tabs.
+            entries = Collections.emptyList();
+            return;
+        }
+
+        List<BankEntry> updatedEntries = new ArrayList<>();
+        for (int itemIndex = startIndex; itemIndex < endIndex; itemIndex++)
+        {
+            Item item = bankItems[itemIndex];
             if (item.getId() <= 0 || item.getQuantity() <= 0)
             {
                 continue;
