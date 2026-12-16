@@ -32,8 +32,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 
 @PluginDescriptor(
     name = "Bank Value Sorter",
-    description = "Read-only ranked bank value view",
-    enabledByDefault = false
+    description = "Read-only ranked bank value view"
 )
 public class BankValueSorterPlugin extends Plugin
 {
