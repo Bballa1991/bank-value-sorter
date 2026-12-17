@@ -276,9 +276,7 @@ public class BankValueSorterPlugin extends Plugin
             Widget bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
             Widget titleWidget = client.getWidget(InterfaceID.Bankmain.TITLE);
             Widget helpWidget = client.getWidget(InterfaceID.Bankmain.BANK_TUT);
-            if (!bankOpen || bankWidget == null || bankWidget.isHidden()
-                || titleWidget == null || titleWidget.isHidden()
-                || helpWidget == null || helpWidget.isHidden())
+            if (!bankOpen || bankWidget == null || bankWidget.isHidden())
             {
                 toggleButton = new Rectangle();
                 panelBounds = new Rectangle();
@@ -286,7 +284,6 @@ public class BankValueSorterPlugin extends Plugin
             }
 
             Rectangle bounds = bankWidget.getBounds();
-            Rectangle titleBounds = titleWidget.getBounds();
             if (bounds.width < 120 || bounds.height < 80)
             {
                 toggleButton = new Rectangle();
@@ -294,26 +291,38 @@ public class BankValueSorterPlugin extends Plugin
                 return null;
             }
 
-            Rectangle helpBounds = helpWidget.getBounds();
             String toggleLabel = viewActive ? "Close" : "Value";
-            int buttonWidth = graphics.getFontMetrics().stringWidth(toggleLabel) + 12;
-            int buttonHeight = Math.min(20, helpBounds.height);
-            int buttonY = helpBounds.y + (helpBounds.height - buttonHeight) / 2;
+            int buttonWidth = Math.max(graphics.getFontMetrics().stringWidth("Value"),
+                graphics.getFontMetrics().stringWidth("Close")) + 12;
+            int buttonHeight = 20;
+            Rectangle candidate;
 
-            // Anchor beside the native help button, leaving its hitbox clear.
-            int buttonX = helpBounds.x + helpBounds.width + 4;
-            Rectangle candidate = new Rectangle(buttonX, buttonY, buttonWidth, buttonHeight);
-            if (candidate.intersects(titleBounds) || candidate.x + candidate.width > bounds.x + bounds.width)
+            // The title widget spans much of the header, including empty space.
+            // Do not use its full bounds as a collision test.
+            Rectangle helpBounds = helpWidget != null && !helpWidget.isHidden()
+                ? helpWidget.getBounds() : new Rectangle();
+            if (helpBounds.width > 0 && helpBounds.height > 0)
             {
-                candidate.x = helpBounds.x - buttonWidth - 4;
+                candidate = new Rectangle(helpBounds.x + helpBounds.width + 4,
+                    helpBounds.y + (helpBounds.height - buttonHeight) / 2,
+                    buttonWidth, buttonHeight);
+            }
+            else
+            {
+                // Reserve the left-hand header area for native bank controls.
+                int headerY = titleWidget != null && !titleWidget.isHidden()
+                    ? titleWidget.getBounds().y : bounds.y - 68;
+                candidate = new Rectangle(bounds.x + 80, Math.max(0, headerY),
+                    buttonWidth, buttonHeight);
             }
 
-            if (buttonHeight <= 0 || candidate.x < bounds.x
-                || candidate.intersects(helpBounds) || candidate.intersects(titleBounds))
+            // If the header is too narrow, use the upper-right item area instead.
+            if (candidate.x < 0 || candidate.y < 0
+                || candidate.x + candidate.width > bounds.x + bounds.width
+                || candidate.x + candidate.width > bounds.x + bounds.width / 2 - 65)
             {
-                toggleButton = new Rectangle();
-                panelBounds = new Rectangle();
-                return null;
+                candidate = new Rectangle(bounds.x + bounds.width - buttonWidth - 20,
+                    bounds.y + 4, buttonWidth, buttonHeight);
             }
 
             toggleButton = candidate;
