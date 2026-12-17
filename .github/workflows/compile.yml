@@ -1,7 +1,7 @@
 name: Compile development plugin
 on:
   push:
-    branches: [selected-bank-tab]
+    branches: [selected-bank-tab, button-hotfix]
 permissions:
   contents: read
 jobs:
