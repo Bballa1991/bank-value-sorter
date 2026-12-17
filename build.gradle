@@ -12,7 +12,7 @@ repositories {
 }
 def runeLiteVersion = 'latest.release'
 group = 'com.bankvaluesorter'
-version = '0.2.0'
+version = '0.2.1'
 dependencies {
     compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
     testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
